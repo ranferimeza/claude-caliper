@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# caliper-ticket keys <text|->        Jira issue keys found in <text> (or stdin
+#                                     with `-`), one per line, distinct, in
+#                                     priority order: keys inside a Jira URL
+#                                     (/browse/KEY, selectedIssue=KEY) first,
+#                                     then bare keys in order of appearance.
+# caliper-ticket branch <KEY> <slug>  Branch name KEY-slug. The slug is
+#                                     lowercased and reduced to [a-z0-9-], so
+#                                     callers pass an ASCII kebab-case summary.
+# caliper-ticket from-branch [branch] The key a branch name starts with (after
+#                                     an optional `prefix/`), for the current
+#                                     branch when none is given.
+#
+# Exit: 0 found, 1 nothing found, 2 usage error.
+#
+# A key is [A-Z][A-Z0-9_]+-[0-9]+ with no letter, digit or underscore on either
+# side, which is Jira's own shape. Shape alone also matches UTF-8 or CVE-2024,
+# so a match is a candidate: the ticket skill confirms it by reading the issue.
+# Written for bash 3.2 and BSD tools (macOS): no associative arrays, no \b.
+
+export LC_ALL=C
+
+usage() {
+  echo "Usage: caliper-ticket keys <text|->" >&2
+  echo "       caliper-ticket branch <KEY> <slug>" >&2
+  echo "       caliper-ticket from-branch [branch]" >&2
+  exit 2
+}
+
+# scan <mode> <text>: print each key whose neighbours qualify for <mode>.
+#   url  key right after /browse/ or selectedIssue=
+#   bare key not touching [A-Za-z0-9_]
+#   seg  like bare, but also starting the string or a path segment
+# awk walks the text itself, since grep -o consumes the delimiter that the
+# next key would need ("ABC-1 DEF-2").
+scan() {
+  awk -v mode="$1" '
+    BEGIN {
+      key = "[A-Z][A-Z0-9_]+-[0-9]+"
+      re = (mode == "url") ? "(/browse/|selectedIssue=)" key : key
+    }
+    {
+      line = $0; pos = 1
+      while (pos <= length(line)) {
+        rest = substr(line, pos)
+        if (!match(rest, re)) break
+        start = pos + RSTART - 1; len = RLENGTH
+        hit = substr(line, start, len)
+        if (mode == "url") sub(/^(\/browse\/|selectedIssue=)/, "", hit)
+        end = start + len
+        before = (start > 1) ? substr(line, start - 1, 1) : ""
+        after = substr(line, end, 1)
+        ok = (after !~ /[A-Za-z0-9_]/)
+        if (mode == "bare" && before ~ /[A-Za-z0-9_]/) ok = 0
+        if (mode == "seg" && before != "" && before != "/") ok = 0
+        if (ok) { print hit; pos = end } else pos = start + 1
+      }
+    }'
+}
+
+cmd_keys() {
+  [[ $# -eq 1 ]] || usage
+  local text="$1"
+  [[ "$text" != "-" ]] || text="$(cat)"
+  local out
+  out="$({ printf '%s\n' "$text" | scan url; printf '%s\n' "$text" | scan bare; } | awk '!seen[$0]++')"
+  [[ -n "$out" ]] || exit 1
+  printf '%s\n' "$out"
+}
+
+cmd_branch() {
+  [[ $# -eq 2 ]] || usage
+  local key="$1" slug s
+  if ! [[ "$key" =~ ^[A-Z][A-Z0-9_]+-[0-9]+$ ]]; then
+    echo "ERROR: not a Jira issue key: $key" >&2
+    exit 2
+  fi
+  s="$(printf '%s' "$2" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | tr -s '-' | sed -E 's/^-+//; s/-+$//')"
+  s="${s:0:40}"
+  s="${s%-}"
+  if [[ -n "$s" ]]; then echo "$key-$s"; else echo "$key"; fi
+}
+
+cmd_from_branch() {
+  [[ $# -le 1 ]] || usage
+  local branch
+  if [[ $# -eq 1 ]]; then
+    branch="$1"
+  else
+    branch="$(git branch --show-current 2>/dev/null || true)"
+  fi
+  [[ -n "$branch" ]] || exit 1
+  local out
+  out="$(printf '%s\n' "$branch" | scan seg | head -n 1)"
+  [[ -n "$out" ]] || exit 1
+  printf '%s\n' "$out"
+}
+
+[[ $# -ge 1 ]] || usage
+sub="$1"; shift
+case "$sub" in
+  keys) cmd_keys "$@" ;;
+  branch) cmd_branch "$@" ;;
+  from-branch) cmd_from_branch "$@" ;;
+  *) usage ;;
+esac

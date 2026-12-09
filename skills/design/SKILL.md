@@ -20,6 +20,7 @@ A todo list, a utility function, a config change — all go through this process
 Complete in order:
 
 1. **Explore context** — files, docs, recent commits
+   - If the request names a Jira key or URL, **REQUIRED SUB-SKILL:** Use ticket first, and name the branch with `caliper-ticket branch`. Without a key nothing changes.
 2. **Challenge assumptions** — question the framing before accepting it
 3. **Ask clarifying questions** — smart batches (see below)
 4. **Propose 2-3 approaches** — trade-offs and your recommendation. Include the simplest viable option (reuse or extend existing code before adding new), and recommend the simplest approach that meets the success criteria; if your recommendation isn't the simplest, name what the simpler one couldn't do
