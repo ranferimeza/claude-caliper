@@ -39,7 +39,7 @@ If design already ran its own worktree setup before handing off — it does this
   ```bash
   MAIN_ROOT=$(caliper-main-root)
   WORKTREE="$MAIN_ROOT/.claude/worktrees/<feature>"
-  git worktree add "$WORKTREE" -b <feature>
+  caliper-worktree-add "$WORKTREE" <feature>   # <feature>: ticket-key name from `caliper-ticket branch`, else a short name the user confirmed
   mkdir -p "$WORKTREE/.claude" && jq -n --arg d "$MAIN_ROOT" '{permissions:{additionalDirectories:[$d]}}' > "$WORKTREE/.claude/settings.local.json"
   seed-agent-memory "$WORKTREE"
   ```
@@ -51,6 +51,8 @@ If design already ran its own worktree setup before handing off — it does this
 Implement directly in the main session — no subagent dispatch for fast-path work. Follow the TDD cycle for test discovery, common failure modes, and boundary-test patterns at cross-component seams.
 
 **See:** `./tdd.md`
+
+Infra code: `plan`, `validate` and plan-only tests are fine; run `terraform`/`tofu`/`terragrunt` `apply` or `destroy` only when the user asked for it in this conversation. It changes real accounts and costs money, and an unrequested apply is the one mistake that can't be walked back.
 
 ## Commit Discipline
 

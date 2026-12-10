@@ -7,7 +7,7 @@ description: Use when work is complete and ready to create a PR for review. Trig
 
 Commit, push, and create PR — ready for external review.
 
-**Core principle:** Never commit directly to main. All changes go through feature branches and PRs.
+**Core principle:** Never commit or push directly to main. All changes go through feature branches and PRs.
 
 **Workflow stops at PR creation.** After bots and reviewers post feedback, use `/pr-review` to address it, then `/pr-merge` to merge and clean up.
 
@@ -32,6 +32,8 @@ Line 1 is `CURRENT_BRANCH`; line 2 is `origin/<DEFAULT_BRANCH>`. If line 2 error
 
 Use `<DEFAULT_BRANCH>` (never hardcode `main`) for all subsequent steps. `<BASE>` is the `--base` branch when given, else `<DEFAULT_BRANCH>`.
 
+**Empty remote** (no default branch to base on: both commands above fail and `git ls-remote --heads origin` lists nothing, or only this feature branch): run `caliper-bootstrap-remote` before pushing. It creates `main` from the empty base commit that `caliper-worktree-add` made, so nobody has to create anything in GitHub/GitLab, and the rebase in Step 6 has no conflicts. Exit 0 or 3 means a base exists: repeat the Step 2 commands (it already ran `set-head`) and continue normally. Exit 1 or 2 (no permission to create branches, or a root commit that isn't the empty base): push the feature branch (Step 7), report the script's message and stop, without retrying. Its `NOTE:` line (the remote kept the feature branch as default) goes into your summary verbatim. This script is the only way to create the default branch: never `git push` it yourself, not even to unblock this.
+
 **Nothing to ship?** If Step 1 showed no uncommitted changes, fetch (a stale `origin/<BASE>` overcounts) and list the commits ahead of the base:
 
 ```bash
@@ -44,7 +46,7 @@ Stop only if this is empty too: no uncommitted changes and no commits ahead of t
 **If on default branch:**
 1. Sync with origin first (fetch → rebase). Stash only if the tree is dirty, and restore that entry by its SHA: a `pop` after an empty stash takes another session's entry from the shared stack
 2. If local main has unpushed commits, **warn user and list them** before any push
-3. Create feature branch: `git checkout -b <descriptive-branch-name>`
+3. Create the feature branch before committing anything: the ticket-key name (`caliper-ticket branch`) when the work comes from a ticket, otherwise propose a short descriptive name and wait for the user to confirm it. `git checkout -b <branch>`
 
 **If on feature branch:** Continue on current branch.
 
@@ -96,7 +98,7 @@ If conflicts occur, resolve them and re-run tests before continuing. Then run `c
 git push -u origin HEAD
 ```
 
-If branch was rebased and already has remote, use `git push -u origin HEAD --force-with-lease`. Always use `origin HEAD` explicitly — worktrees lose upstream tracking after rebase, so bare `git push` fails.
+HEAD is the feature branch here; never `git push origin <DEFAULT_BRANCH>` or `HEAD:<DEFAULT_BRANCH>`. If branch was rebased and already has remote, use `git push -u origin HEAD --force-with-lease`. Always use `origin HEAD` explicitly — worktrees lose upstream tracking after rebase, so bare `git push` fails.
 
 ### Step 8: Create PR
 

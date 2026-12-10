@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# caliper-bootstrap-remote [remote]
+#
+# Give a remote that has no base branch a `main`, so pr-create can rebase onto it
+# and open a PR without the user creating anything by hand in GitHub/GitLab.
+#
+# Pushes exactly one commit to <remote>/main: the branch's root commit, and only when
+# that is the empty base commit caliper-worktree-add creates (empty tree, nothing
+# else behind it). No file or work reaches main, and the feature branch descends
+# from that commit, so the later rebase has nothing to conflict on. This is the one
+# sanctioned push to the default branch; the push-default hook never sees it
+# because the git push happens inside this script.
+#
+# Acts only when the remote has no branches except the current one (nothing pushed
+# yet, or only this feature branch, which GitHub/GitLab then take as the default).
+# If the remote's default is then not main, tries `gh repo edit --default-branch
+# main` and otherwise says what to change. Idempotent.
+# Exit: 0 bootstrapped, 1 git/remote failure, 2 precondition not met, 3 nothing to do.
+
+REMOTE="${1:-origin}"
+BASE=main
+
+git remote get-url "$REMOTE" >/dev/null 2>&1 \
+  || { echo "ERROR: no remote named '$REMOTE'" >&2; exit 2; }
+CURRENT="$(git symbolic-ref --short -q HEAD || true)"
+if [[ -z "$CURRENT" || "$CURRENT" == "main" || "$CURRENT" == "master" ]]; then
+  echo "ERROR: run this from a feature branch (current: ${CURRENT:-detached HEAD})" >&2
+  exit 2
+fi
+
+ROOTS="$(git rev-list --max-parents=0 HEAD)"
+if [[ -z "$ROOTS" || "$ROOTS" == *$'\n'* ]]; then
+  echo "ERROR: expected exactly one root commit on '$CURRENT'" >&2
+  exit 2
+fi
+if [[ "$(git rev-parse "$ROOTS^{tree}")" != "$(git hash-object -t tree /dev/null)" ]]; then
+  echo "ERROR: the root commit of '$CURRENT' isn't an empty base commit; refusing to push it to $BASE" >&2
+  exit 2
+fi
+
+HEADS="$(git ls-remote --heads "$REMOTE")" \
+  || { echo "ERROR: can't list branches on '$REMOTE' (access?)" >&2; exit 1; }
+OTHERS="$(printf '%s\n' "$HEADS" | awk '{sub("refs/heads/","",$2); print $2}' | grep -vxF -e "$CURRENT" -e '' || true)"
+if [[ -n "$OTHERS" ]]; then
+  echo "caliper-bootstrap-remote: '$REMOTE' already has a base branch; nothing to do" >&2
+  exit 3
+fi
+
+git push --quiet "$REMOTE" "$ROOTS:refs/heads/$BASE" \
+  || { echo "ERROR: couldn't create $BASE on '$REMOTE' (needs permission to create branches)" >&2; exit 1; }
+echo "caliper-bootstrap-remote: created $BASE on '$REMOTE' from the empty base commit ${ROOTS:0:7}" >&2
+
+git fetch --quiet "$REMOTE"
+git remote set-head "$REMOTE" "$BASE" >/dev/null
+
+DEFAULT="$(git ls-remote --symref "$REMOTE" HEAD | sed -n 's|^ref: refs/heads/\([^[:space:]]*\).*|\1|p')"
+[[ -z "$DEFAULT" || "$DEFAULT" == "$BASE" ]] && exit 0
+
+# The remote took another branch as its default: point it at main (GitHub only).
+P="$(git remote get-url "$REMOTE")"
+P="${P%.git}"; P="${P#ssh://}"; P="${P#https://}"; P="${P#http://}"; P="${P#*@}"
+HOST="${P%%[:/]*}"; SLUG="${P#*[:/]}"
+if [[ -n "$HOST" && "$SLUG" == */* ]] && command -v gh >/dev/null 2>&1 \
+   && gh repo edit "$HOST/$SLUG" --default-branch "$BASE" >/dev/null 2>&1; then
+  echo "caliper-bootstrap-remote: default branch set to $BASE" >&2
+else
+  echo "NOTE: '$REMOTE' still uses '$DEFAULT' as its default branch; change the default to $BASE in the repo settings (a PR can't target its own branch)" >&2
+fi

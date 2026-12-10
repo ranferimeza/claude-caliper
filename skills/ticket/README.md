@@ -18,6 +18,10 @@ Notes:
 - The server rate-limits calls (500/h on the free plan, 1,000 on standard).
 - In a sandboxed session, the allowlist needs `api.media.atlassian.com` and `*.frontend.public.atl-paas.net` for attachments and images.
 
+## Permissions (optional)
+
+In auto mode, the classifier may stop a compound call that chains `caliper-ticket` with other commands and ask you to approve it. `caliper-ticket` only reads text and prints; to skip the prompt, allow it in your settings: `"Bash(caliper-ticket:*)"` under `permissions.allow` (**See:** `hooks/README.md` for the full list of caliper tools).
+
 ## Use
 
 `/caliper:ticket PROJ-123`, or just mention a key or a `/browse/PROJ-123` URL in a request.

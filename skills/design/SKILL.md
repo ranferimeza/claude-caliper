@@ -21,6 +21,7 @@ Complete in order:
 
 1. **Explore context** — files, docs, recent commits
    - If the request names a Jira key or URL, **REQUIRED SUB-SKILL:** Use ticket first, and name the branch with `caliper-ticket branch`. Without a key nothing changes.
+   - Read the primary source before asking anyone: the code and the pinned version of any chart, module or library it relies on, wherever that decides how the thing behaves. A question the source answers costs a person's time and, built on a wrong premise, gets retracted later. Ask only what the source can't say (intent, scope, values, access), and say what you read.
 2. **Challenge assumptions** — question the framing before accepting it
 3. **Ask clarifying questions** — smart batches (see below)
 4. **Propose 2-3 approaches** — trade-offs and your recommendation. Include the simplest viable option (reuse or extend existing code before adding new), and recommend the simplest approach that meets the success criteria; if your recommendation isn't the simplest, name what the simpler one couldn't do
@@ -34,7 +35,7 @@ Complete in order:
      MAIN_ROOT=$(caliper-main-root)
      PLAN_DIR="$MAIN_ROOT/.claude/claude-caliper/YYYY-MM-DD-<topic>"
      WORKTREE="$MAIN_ROOT/.claude/worktrees/<feature>"
-     git worktree add "$WORKTREE" -b <feature>
+     caliper-worktree-add "$WORKTREE" <feature>   # also works in a repo with no commits, without touching main
      mkdir -p "$WORKTREE/.claude" && jq -n --arg d "$MAIN_ROOT" '{permissions:{additionalDirectories:[$d]}}' > "$WORKTREE/.claude/settings.local.json"
      seed-agent-memory "$WORKTREE"
      ```
@@ -48,6 +49,7 @@ Complete in order:
 
     - **Tier** — the one recommended in step 5, with the alternatives: **Small** (no design doc, hand off straight to `implement`), **Medium** (short design doc + one design-reviewer pass, then `implement`), **Large** (design-review, draft-plan, plan-review, orchestrate).
     - **Workflow** — run `caliper-settings get workflow`. If a value is returned, just say "Using your configured workflow: <value>". If `PROMPT_REQUIRED`, list: **Create PR** (default; → pr-create), **Ready to merge** (→ pr-create → pr-review until bot comments are addressed and CI is green, stop before merge), **Merge PR** (→ pr-create → pr-review → pr-merge), **Orchestrate only** (stop after implementation review, work stays in worktree), and **Plan only** (Large tier only — stop after plan-review; meaningless on the plan-less Small/Medium path). List it even when recommending Small/Medium, since the user may switch tiers in the same reply.
+    - **Branch** — `<feature>`: the ticket-key name from `caliper-ticket branch` when the work comes from a ticket, otherwise a short descriptive name you propose. If the user renames it, run `git branch -m` in the worktree (nothing is committed or pushed before this approval).
     - **Approval** — "Approve, or what should change?" A bare approval means the recommended tier and the configured workflow (Create PR when `PROMPT_REQUIRED`).
 
     Wait for the reply. Requested changes return to step 5; on the way back through step 6, reuse the existing worktree rather than re-adding it.

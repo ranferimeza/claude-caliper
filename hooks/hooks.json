@@ -15,6 +15,14 @@
           "type": "command",
           "command": "bash",
           "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse-guard-worktree-remove.sh"]
+        }, {
+          "type": "command",
+          "command": "bash",
+          "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse-guard-push-default.sh"]
+        }, {
+          "type": "command",
+          "command": "bash",
+          "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse-guard-terraform-apply.sh"]
         }]
       }
     ],
