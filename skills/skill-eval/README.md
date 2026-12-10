@@ -7,6 +7,7 @@ Eval framework for measuring and comparing Claude Code skill behavior. Runs skil
 - Before editing a skill: snapshot the current version so you have a baseline
 - After editing a skill: compare before/after to confirm behavioral improvement
 - When a skill triggers inconsistently: measure variance across runs to identify flakiness
+- When you need to know whether a skill fires at all for a given prompt: `python3 skills/skill-eval/scripts/trigger_check.py --runs 2` runs realistic prompts (Spanish and English, with controls that should trigger nothing) through `claude -p` in a throwaway repo and reports the first skill picked; each run is a real model call
 - When adding a new skill: verify it actually changes behavior vs. no-skill baseline
 
 ## How it works

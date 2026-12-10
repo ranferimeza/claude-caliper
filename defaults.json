@@ -174,5 +174,14 @@
     "used_by": [
       "coordinate"
     ]
+  },
+  "session_reminder": {
+    "type": "bool",
+    "default": true,
+    "description": "Inject a short reminder at session start: when to use design and pr-create, and that work stays off the default branch. Costs a few dozen tokens per session; turn it off if the skills already trigger reliably for you",
+    "used_by": [
+      "design",
+      "pr-create"
+    ]
   }
 }

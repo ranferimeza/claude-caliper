@@ -48,6 +48,7 @@ Removes a user override so the setting falls back to its shipped default. With n
 | `review_wait_minutes` | int | `5` | orchestrate, pr-review |
 | `merge_wait_minutes` | int | `10` | pr-merge |
 | `coordinate_max_panes` | int | `10` | coordinate |
+| `session_reminder` | bool | `true` | design, pr-create (SessionStart hook) |
 | `coordinate_merge` | enum | `confirm` | coordinate |
 
 ## How Settings Are Used

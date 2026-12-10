@@ -30,6 +30,16 @@
         }]
       }
     ],
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [{
+          "type": "command",
+          "command": "bash",
+          "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/sessionstart-reminder.sh"]
+        }]
+      }
+    ],
     "SubagentStop": [
       {
         "matcher": "*",
