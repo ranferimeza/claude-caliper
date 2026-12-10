@@ -32,7 +32,7 @@ Line 1 is `CURRENT_BRANCH`; line 2 is `origin/<DEFAULT_BRANCH>`. If line 2 error
 
 Use `<DEFAULT_BRANCH>` (never hardcode `main`) for all subsequent steps. `<BASE>` is the `--base` branch when given, else `<DEFAULT_BRANCH>`.
 
-**Empty remote** (no default branch to base on: both commands above fail and `git ls-remote --heads origin` lists nothing, or only this feature branch): run `caliper-bootstrap-remote` before pushing. It creates `main` from the empty base commit that `caliper-worktree-add` made, so nobody has to create anything in GitHub/GitLab, and the rebase in Step 6 has no conflicts. Exit 0 or 3 means a base exists: repeat the Step 2 commands (it already ran `set-head`) and continue normally. Exit 1 or 2 (no permission to create branches, or a root commit that isn't the empty base): push the feature branch (Step 7), report the script's message and stop, without retrying. Its `NOTE:` line (the remote kept the feature branch as default) goes into your summary verbatim. This script is the only way to create the default branch: never `git push` it yourself, not even to unblock this.
+**Empty remote** (no default branch to base on: both commands above fail and `git ls-remote --heads origin` lists nothing, or only this feature branch): run `caliper-bootstrap-remote` before pushing. It creates `main` as an empty commit (the branch's own empty root when `caliper-worktree-add` made one, else a fresh one), so nobody has to create anything in GitHub/GitLab, and the rebase in Step 6 has no conflicts. Exit 0 or 3 means a base exists: repeat the Step 2 commands (it already ran `set-head`) and continue normally. Exit 1 or 2 (no permission to create branches, no git identity, or not on a feature branch): push the feature branch (Step 7), report the script's message and stop, without retrying. Its `NOTE:` line (the remote kept the feature branch as default) goes into your summary verbatim. This script is the only way to create the default branch: never `git push` it yourself, not even to unblock this.
 
 **Nothing to ship?** If Step 1 showed no uncommitted changes, fetch (a stale `origin/<BASE>` overcounts) and list the commits ahead of the base:
 
@@ -44,9 +44,9 @@ git log --oneline origin/<BASE>..HEAD
 Stop only if this is empty too: no uncommitted changes and no commits ahead of the base means there's nothing to push or open a PR for.
 
 **If on default branch:**
-1. Sync with origin first (fetch → rebase). Stash only if the tree is dirty, and restore that entry by its SHA: a `pop` after an empty stash takes another session's entry from the shared stack
+1. Sync with origin first (fetch → rebase); with no commits yet (`git rev-parse --verify HEAD` fails) just fetch, since there is nothing to rebase and Step 6 rebases the new branch onto `origin/<BASE>`. Stash only if the tree is dirty, and restore that entry by its SHA: a `pop` after an empty stash takes another session's entry from the shared stack
 2. If local main has unpushed commits, **warn user and list them** before any push
-3. Create the feature branch before committing anything: the ticket-key name (`caliper-ticket branch`) when the work comes from a ticket, otherwise propose a short descriptive name and wait for the user to confirm it. `git checkout -b <branch>`
+3. Create the feature branch before committing anything: the ticket-key name (`caliper-ticket branch`) when the work comes from a ticket, otherwise propose a short descriptive name and wait for the user to confirm it. `git checkout -b <branch>`. With no commits yet, base it on the remote instead of the empty local branch, or its root commit shares no history with `origin/<BASE>` and GitHub refuses the PR: `git checkout -b <branch> origin/<BASE>`
 
 **If on feature branch:** Continue on current branch.
 

@@ -71,14 +71,17 @@ git -C "$TMP/d" push -q origin main:develop
 check_eq "any other branch counts as a base: exit 3" 3 "$(rc_of run "$TMP/d/wt")"
 check_eq "nothing was pushed" "develop " "$(remote_heads "$TMP/d.git")"
 
-echo "=== refuses ==="
+echo "=== roots with files, default branch, no remote, unreachable ==="
 git init -q -b main "$TMP/e"
 git init -q --bare "$TMP/e.git"
 git -C "$TMP/e" remote add origin "$TMP/e.git"
 echo x > "$TMP/e/f"; git -C "$TMP/e" add f; git -C "$TMP/e" commit -q -m real
 git -C "$TMP/e" checkout -q -b feat-e
-check_eq "root commit with files is never pushed: exit 2" 2 "$(rc_of run "$TMP/e")"
-check_eq "remote untouched" "" "$(remote_heads "$TMP/e.git")"
+check_eq "root commit with files: pushes a separate empty commit, exit 0" 0 "$(rc_of run "$TMP/e")"
+check_eq "remote main has no files" "" "$(git -C "$TMP/e.git" ls-tree -r --name-only main)"
+check_eq "main is a single empty commit" 1 "$(git -C "$TMP/e.git" rev-list --count main)"
+check_eq "rebase onto it works despite the unrelated roots" 0 "$(rc_of git -C "$TMP/e" rebase -q origin/main)"
+check_eq "PR range is the work only" 1 "$(git -C "$TMP/e" rev-list --count origin/main..HEAD)"
 git -C "$TMP/e" checkout -q main
 check_eq "on main: exit 2" 2 "$(rc_of run "$TMP/e")"
 git init -q -b main "$TMP/f"

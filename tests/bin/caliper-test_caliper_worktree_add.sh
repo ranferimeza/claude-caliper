@@ -82,6 +82,23 @@ git init -q -b main "$TMP/h"
 run "$TMP/h" "$TMP/h/wt" feat-h
 check_eq "existing branch in an unborn repo: exits 1" 1 "$(rc_of run "$TMP/h" "$TMP/h/wt2" feat-h)"
 
+echo "=== worktrees stay out of git status ==="
+git init -q -b main "$TMP/x"
+git -C "$TMP/x" commit -q --allow-empty -m seed
+run "$TMP/x" "$TMP/x/.claude/worktrees/feat-x" feat-x
+check_eq "exclude has the worktrees line" 1 "$(grep -cxF '.claude/worktrees/' "$TMP/x/.git/info/exclude")"
+check_eq "exclude has the plan-artifacts line" 1 "$(grep -cxF '.claude/claude-caliper/' "$TMP/x/.git/info/exclude")"
+mkdir -p "$TMP/x/.claude/claude-caliper/2026-01-01-t"; echo d > "$TMP/x/.claude/claude-caliper/2026-01-01-t/design.md"
+check_eq "git status ignores worktrees and plan artifacts" "" "$(git -C "$TMP/x" status --short)"
+run "$TMP/x" "$TMP/x/.claude/worktrees/feat-y" feat-y
+check_eq "second worktree doesn't duplicate the lines" 2 "$(grep -cE '^\.claude/(worktrees|claude-caliper)/$' "$TMP/x/.git/info/exclude")"
+git init -q -b main "$TMP/y"
+printf 'custom-line' > "$TMP/y/.git/info/exclude"
+run "$TMP/y" "$TMP/y/.claude/worktrees/feat-z" feat-z
+check_eq "existing exclude without trailing newline is kept intact" "custom-line" "$(sed -n 1p "$TMP/y/.git/info/exclude")"
+check_eq "line added on its own row" ".claude/worktrees/" "$(sed -n 2p "$TMP/y/.git/info/exclude")"
+check_eq "unborn repo too: git status clean of .claude" "" "$(git -C "$TMP/y" status --short)"
+
 echo ""
 echo "Results: $pass passed, $fail failed"
 test "$fail" -eq 0

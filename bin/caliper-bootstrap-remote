@@ -6,12 +6,12 @@ set -euo pipefail
 # Give a remote that has no base branch a `main`, so pr-create can rebase onto it
 # and open a PR without the user creating anything by hand in GitHub/GitLab.
 #
-# Pushes exactly one commit to <remote>/main: the branch's root commit, and only when
-# that is the empty base commit caliper-worktree-add creates (empty tree, nothing
-# else behind it). No file or work reaches main, and the feature branch descends
-# from that commit, so the later rebase has nothing to conflict on. This is the one
-# sanctioned push to the default branch; the push-default hook never sees it
-# because the git push happens inside this script.
+# Pushes exactly one commit to <remote>/main, and it is always empty (no files): the
+# branch's own root commit when that is the empty base commit caliper-worktree-add
+# made (the branch then descends from it), otherwise a fresh empty commit (a branch
+# whose first commit already holds files; pr-create's rebase then puts it on top).
+# Work never reaches main this way. This is the one sanctioned push to the default
+# branch; the push-default hook never sees it because the git push happens in here.
 #
 # Acts only when the remote has no branches except the current one (nothing pushed
 # yet, or only this feature branch, which GitHub/GitLab then take as the default).
@@ -30,16 +30,6 @@ if [[ -z "$CURRENT" || "$CURRENT" == "main" || "$CURRENT" == "master" ]]; then
   exit 2
 fi
 
-ROOTS="$(git rev-list --max-parents=0 HEAD)"
-if [[ -z "$ROOTS" || "$ROOTS" == *$'\n'* ]]; then
-  echo "ERROR: expected exactly one root commit on '$CURRENT'" >&2
-  exit 2
-fi
-if [[ "$(git rev-parse "$ROOTS^{tree}")" != "$(git hash-object -t tree /dev/null)" ]]; then
-  echo "ERROR: the root commit of '$CURRENT' isn't an empty base commit; refusing to push it to $BASE" >&2
-  exit 2
-fi
-
 HEADS="$(git ls-remote --heads "$REMOTE")" \
   || { echo "ERROR: can't list branches on '$REMOTE' (access?)" >&2; exit 1; }
 OTHERS="$(printf '%s\n' "$HEADS" | awk '{sub("refs/heads/","",$2); print $2}' | grep -vxF -e "$CURRENT" -e '' || true)"
@@ -48,9 +38,19 @@ if [[ -n "$OTHERS" ]]; then
   exit 3
 fi
 
-git push --quiet "$REMOTE" "$ROOTS:refs/heads/$BASE" \
+EMPTY="$(git hash-object -t tree /dev/null)"
+ROOTS="$(git rev-list --max-parents=0 HEAD 2>/dev/null || true)"
+if [[ -n "$ROOTS" && "$ROOTS" != *$'\n'* && "$(git rev-parse "$ROOTS^{tree}")" == "$EMPTY" ]]; then
+  BASE_COMMIT="$ROOTS"
+elif ! BASE_COMMIT="$(git commit-tree "$EMPTY" -m "chore: initial empty commit" 2>&1)"; then
+  echo "ERROR: can't create the empty base commit: $BASE_COMMIT" >&2
+  echo "Set an identity (git config user.name / user.email) and retry." >&2
+  exit 1
+fi
+
+git push --quiet "$REMOTE" "$BASE_COMMIT:refs/heads/$BASE" \
   || { echo "ERROR: couldn't create $BASE on '$REMOTE' (needs permission to create branches)" >&2; exit 1; }
-echo "caliper-bootstrap-remote: created $BASE on '$REMOTE' from the empty base commit ${ROOTS:0:7}" >&2
+echo "caliper-bootstrap-remote: created $BASE on '$REMOTE' from the empty base commit ${BASE_COMMIT:0:7}" >&2
 
 git fetch --quiet "$REMOTE"
 git remote set-head "$REMOTE" "$BASE" >/dev/null

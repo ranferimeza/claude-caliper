@@ -23,6 +23,10 @@
           "type": "command",
           "command": "bash",
           "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse-guard-terraform-apply.sh"]
+        }, {
+          "type": "command",
+          "command": "bash",
+          "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse-guard-commit-default.sh"]
         }]
       }
     ],
