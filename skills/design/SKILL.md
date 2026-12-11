@@ -52,7 +52,7 @@ Complete in order:
     - **Branch** — `<feature>`: the ticket-key name from `caliper-ticket branch` when the work comes from a ticket, otherwise a short descriptive name you propose. If the user renames it, run `git branch -m` in the worktree (nothing is committed or pushed before this approval).
     - **Approval** — "Approve, or what should change?" A bare approval means the recommended tier and the configured workflow (Create PR when `PROMPT_REQUIRED`).
 
-    Wait for the reply. Requested changes return to step 5; on the way back through step 6, reuse the existing worktree rather than re-adding it.
+    Wait for the reply. Requested changes return to step 5; on the way back through step 6, reuse the existing worktree rather than re-adding it. Once approved, when the branch carries a ticket key, **REQUIRED SUB-SKILL:** Use ticket (write-back, event `start`).
 
     Approval leaves the permission mode alone. On the Large tier, background subagents (plan-drafter, task implementers) can't answer a prompt, so in a default-mode session their would-be prompts are denied: suggest the user switch to auto mode, or at least acceptEdits (shift+tab), before routing.
 8. **Route by tier:**

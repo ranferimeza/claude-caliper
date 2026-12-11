@@ -182,7 +182,7 @@ These skills chain automatically. You trigger the first one by describing what t
 
 | Skill | Trigger | What it does |
 |-------|---------|-------------|
-| [ticket](skills/ticket/) | `/ticket PROJ-123` or a Jira key/URL in the request | Reads a Jira Cloud issue through the Atlassian MCP (read-only) and hands a brief to design; needs one-time MCP setup, see its README |
+| [ticket](skills/ticket/) | `/ticket PROJ-123` or a Jira key/URL in the request | Reads a Jira Cloud issue through the Atlassian MCP and hands a brief to design; with `ticket_writeback` it also comments the PR link and moves the ticket, after your confirmation; needs one-time MCP setup, see its README |
 | [codebase-review](skills/codebase-review/) | `/codebase-review [path]` | Whole-repo audit with parallel subagents per directory, cross-scope reconciliation, findings triaged by fix complexity |
 | [test-audit](skills/test-audit/) | `/test-audit [path] [--diff]` | Audits the test suite for false-pass risk, flakiness, weak assertions, and isolation smells; surfaces findings, dispatches implementers to fix approved ones, offers to record testing conventions |
 | [skill-eval](skills/skill-eval/) | `/skill-eval` | Assertion-based grading, blind A/B comparison, adversarial scenarios, variance analysis |

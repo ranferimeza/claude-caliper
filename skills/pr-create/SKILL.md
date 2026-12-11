@@ -119,6 +119,8 @@ EOF
 
 When `--base` is provided (e.g., from orchestrate for phase PRs), the PR targets that branch instead of `<DEFAULT_BRANCH>`. This enables the integration branch model where phase PRs target `integrate/<feature>`.
 
+Then, when the branch carries a ticket key (`caliper-ticket from-branch`), **REQUIRED SUB-SKILL:** Use ticket (write-back, event `pr-open`, with the PR URL).
+
 ### Step 9: Summary
 
 Report: branch name, test results, files changed, commit hash, PR URL.

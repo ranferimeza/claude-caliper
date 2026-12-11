@@ -49,6 +49,7 @@ Removes a user override so the setting falls back to its shipped default. With n
 | `merge_wait_minutes` | int | `10` | pr-merge |
 | `coordinate_max_panes` | int | `10` | coordinate |
 | `session_reminder` | bool | `true` | design, pr-create (SessionStart hook) |
+| `ticket_writeback` | enum | `confirm` | ticket, design, pr-create |
 | `coordinate_merge` | enum | `confirm` | coordinate |
 
 ## How Settings Are Used

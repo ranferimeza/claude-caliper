@@ -183,5 +183,20 @@
       "design",
       "pr-create"
     ]
+  },
+  "ticket_writeback": {
+    "type": "enum",
+    "values": [
+      "off",
+      "confirm",
+      "auto"
+    ],
+    "default": "confirm",
+    "description": "Write back to the Jira ticket when work starts and when the PR opens: confirm shows the comment and status change and waits; auto posts the PR comment without asking and never changes status; off never writes",
+    "used_by": [
+      "ticket",
+      "design",
+      "pr-create"
+    ]
   }
 }

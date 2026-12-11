@@ -1,6 +1,6 @@
 # ticket
 
-Reads a Jira Cloud issue and hands a brief to `design`. Read-only in this version.
+Reads a Jira Cloud issue and hands a brief to `design`. Reading never changes the ticket; writing back is a separate step, off the read path (see Write-back).
 
 ## Setup (once)
 
@@ -25,6 +25,16 @@ In auto mode, the classifier may stop a compound call that chains `caliper-ticke
 ## Use
 
 `/caliper:ticket PROJ-123`, or just mention a key or a `/browse/PROJ-123` URL in a request.
+
+## Write-back
+
+With a ticket key in the branch name, `design` (after you approve) and `pr-create` (after the PR exists) call the write-back step: a short comment with the PR link, and a status change you pick from the ticket's available transitions.
+
+- Setting `ticket_writeback`: `confirm` (default) shows the exact text and waits; `auto` posts the PR comment without asking and never changes status; `off` never writes. `caliper-settings set ticket_writeback off` turns it off.
+- Needs write access in the Atlassian MCP authorization. If a write is refused, re-authenticate with `/mcp`; the skill prints one line and carries on.
+- Runs only in the main session: subagents have no MCP tools, so inside `orchestrate` it is skipped with a note.
+- Never edits or deletes comments or tickets, and does not change status on merge.
+- Not yet verified against a live Jira site; try it on a test ticket first.
 
 ## Helper
 
