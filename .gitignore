@@ -4,3 +4,5 @@
 .claude/*
 !.claude/CLAUDE.md
 .DS_Store
+# Per-install plugin settings (caliper-settings writes data/settings.json here when CLAUDE_PLUGIN_DATA is unset)
+data/
